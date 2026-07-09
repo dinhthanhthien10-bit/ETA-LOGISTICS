@@ -1,0 +1,1594 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ETA Operations Console</title>
+
+    <style>
+        :root {
+            --bg: #f4f6fa;
+            --surface: #ffffff;
+            --surface-soft: #f8fafc;
+            --ink: #111827;
+            --muted: #667085;
+            --line: #d9e0ea;
+            --blue: #1d4ed8;
+            --blue-soft: #eaf2ff;
+            --green: #047857;
+            --green-soft: #e8f7ef;
+            --amber: #b45309;
+            --amber-soft: #fff3d7;
+            --red: #b42318;
+            --red-soft: #fee4e2;
+            --teal: #0f766e;
+            --shadow: 0 18px 42px rgba(15, 23, 42, 0.08);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            min-height: 100vh;
+            background: var(--bg);
+            color: var(--ink);
+            font-family: Arial, Helvetica, sans-serif;
+        }
+
+        button,
+        input,
+        select {
+            font: inherit;
+        }
+
+        button {
+            border: 0;
+            cursor: pointer;
+        }
+
+        button:disabled {
+            cursor: wait;
+            opacity: 0.72;
+        }
+
+        .app-header {
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            background: rgba(255, 255, 255, 0.96);
+            border-bottom: 1px solid var(--line);
+            backdrop-filter: blur(12px);
+        }
+
+        .header-inner {
+            max-width: 1240px;
+            margin: 0 auto;
+            padding: 14px 22px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 18px;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            min-width: 0;
+        }
+
+        .brand-mark {
+            width: 38px;
+            height: 38px;
+            border-radius: 8px;
+            background: var(--blue);
+            color: #ffffff;
+            display: grid;
+            place-items: center;
+            font-weight: 900;
+        }
+
+        .brand-title {
+            font-size: 16px;
+            font-weight: 900;
+            line-height: 1.25;
+        }
+
+        .brand-subtitle {
+            color: var(--muted);
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        .health {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 10px;
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            background: var(--surface-soft);
+            color: var(--muted);
+            font-size: 13px;
+            font-weight: 800;
+            white-space: nowrap;
+        }
+
+        .health-dot {
+            width: 9px;
+            height: 9px;
+            border-radius: 50%;
+            background: var(--amber);
+        }
+
+        .health.is-ok .health-dot {
+            background: var(--green);
+        }
+
+        .health.is-down .health-dot {
+            background: var(--red);
+        }
+
+        .page {
+            max-width: 1240px;
+            margin: 0 auto;
+            padding: 22px;
+        }
+
+        .workspace {
+            display: grid;
+            grid-template-columns: minmax(0, 1.05fr) minmax(360px, 0.95fr);
+            gap: 20px;
+            align-items: start;
+        }
+
+        .panel {
+            background: var(--surface);
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            box-shadow: var(--shadow);
+            overflow: hidden;
+        }
+
+        .panel-header {
+            padding: 20px 22px 16px;
+            border-bottom: 1px solid var(--line);
+            background: #ffffff;
+        }
+
+        .eyebrow {
+            color: var(--teal);
+            font-size: 12px;
+            font-weight: 900;
+            text-transform: uppercase;
+            letter-spacing: 0;
+            margin-bottom: 8px;
+        }
+
+        h1,
+        h2 {
+            font-size: 24px;
+            line-height: 1.25;
+            letter-spacing: 0;
+        }
+
+        .panel-copy {
+            color: var(--muted);
+            line-height: 1.55;
+            margin-top: 8px;
+            max-width: 720px;
+        }
+
+        .panel-body {
+            padding: 20px 22px 22px;
+        }
+
+        .scenario-row {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .scenario-btn {
+            min-height: 58px;
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            background: var(--surface-soft);
+            color: var(--ink);
+            padding: 10px 12px;
+            text-align: left;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-weight: 900;
+        }
+
+        .scenario-btn:hover,
+        .scenario-btn:focus-visible {
+            border-color: var(--blue);
+            outline: 0;
+        }
+
+        .scenario-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: var(--green);
+            flex: 0 0 auto;
+        }
+
+        .scenario-btn[data-scenario="rush"] .scenario-dot {
+            background: var(--amber);
+        }
+
+        .scenario-btn[data-scenario="large"] .scenario-dot {
+            background: var(--blue);
+        }
+
+        .form-section {
+            border-top: 1px solid var(--line);
+            padding-top: 18px;
+            margin-top: 18px;
+        }
+
+        .form-section:first-of-type {
+            border-top: 0;
+            padding-top: 0;
+            margin-top: 0;
+        }
+
+        .section-heading {
+            font-size: 15px;
+            font-weight: 900;
+            margin-bottom: 12px;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 14px;
+        }
+
+        .field {
+            display: grid;
+            gap: 7px;
+        }
+
+        .field.full {
+            grid-column: 1 / -1;
+        }
+
+        label {
+            color: #344054;
+            font-size: 13px;
+            font-weight: 900;
+        }
+
+        input,
+        select {
+            width: 100%;
+            height: 42px;
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            background: var(--surface-soft);
+            color: var(--ink);
+            outline: 0;
+            padding: 0 11px;
+        }
+
+        input:focus,
+        select:focus {
+            background: #ffffff;
+            border-color: var(--blue);
+            box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.12);
+        }
+
+        .hint {
+            color: var(--muted);
+            font-size: 12px;
+            line-height: 1.45;
+        }
+
+        .field-message {
+            color: var(--muted);
+            font-size: 12px;
+            font-weight: 800;
+            line-height: 1.45;
+            min-height: 17px;
+        }
+
+        .field-message.is-warning {
+            color: var(--amber);
+        }
+
+        .field-message.is-error {
+            color: var(--red);
+        }
+
+        .status-hint {
+            min-height: 34px;
+        }
+
+        .input-notice {
+            margin-top: 16px;
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            background: var(--surface-soft);
+            color: var(--muted);
+            padding: 11px 12px;
+            font-size: 13px;
+            font-weight: 800;
+            line-height: 1.5;
+        }
+
+        .input-notice.is-warning {
+            color: var(--amber);
+            background: var(--amber-soft);
+            border-color: #f6d999;
+        }
+
+        .input-notice.is-error {
+            color: var(--red);
+            background: var(--red-soft);
+            border-color: #f8b4ad;
+        }
+
+        .advanced {
+            margin-top: 18px;
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            background: var(--surface-soft);
+        }
+
+        .advanced summary {
+            cursor: pointer;
+            padding: 13px 14px;
+            color: var(--ink);
+            font-weight: 900;
+        }
+
+        .advanced-content {
+            padding: 0 14px 14px;
+        }
+
+        .divider-title {
+            color: var(--muted);
+            font-size: 12px;
+            font-weight: 900;
+            text-transform: uppercase;
+            letter-spacing: 0;
+            margin: 14px 0 10px;
+        }
+
+        .actions {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-top: 20px;
+        }
+
+        .primary-btn,
+        .secondary-btn {
+            min-height: 44px;
+            border-radius: 8px;
+            padding: 0 16px;
+            font-weight: 900;
+        }
+
+        .primary-btn {
+            flex: 1 1 220px;
+            background: var(--blue);
+            color: #ffffff;
+        }
+
+        .primary-btn:hover,
+        .primary-btn:focus-visible {
+            background: #1e40af;
+            outline: 0;
+        }
+
+        .secondary-btn {
+            background: var(--blue-soft);
+            color: var(--blue);
+            border: 1px solid #bfd3ff;
+        }
+
+        .result-panel {
+            position: sticky;
+            top: 86px;
+        }
+
+        .result-summary {
+            min-height: 260px;
+            display: grid;
+            gap: 18px;
+        }
+
+        .result-topline {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            min-height: 34px;
+            padding: 0 12px;
+            border-radius: 8px;
+            font-weight: 900;
+            color: var(--muted);
+            background: var(--surface-soft);
+            border: 1px solid var(--line);
+            white-space: nowrap;
+        }
+
+        .status-badge.normal {
+            color: var(--green);
+            background: var(--green-soft);
+            border-color: #b7e6cf;
+        }
+
+        .status-badge.peak {
+            color: var(--amber);
+            background: var(--amber-soft);
+            border-color: #f6d999;
+        }
+
+        .status-badge.late {
+            color: var(--red);
+            background: var(--red-soft);
+            border-color: #f8b4ad;
+        }
+
+        .created-time {
+            color: var(--muted);
+            font-size: 12px;
+            font-weight: 800;
+            text-align: right;
+        }
+
+        .eta-block {
+            display: grid;
+            grid-template-columns: auto 1fr;
+            gap: 18px;
+            align-items: end;
+        }
+
+        .eta-number {
+            font-size: 76px;
+            line-height: 0.9;
+            font-weight: 900;
+            color: var(--blue);
+            min-width: 120px;
+        }
+
+        .eta-meta {
+            padding-bottom: 8px;
+        }
+
+        .eta-unit {
+            color: var(--ink);
+            font-size: 18px;
+            font-weight: 900;
+        }
+
+        .eta-range {
+            color: var(--muted);
+            margin-top: 7px;
+            line-height: 1.5;
+        }
+
+        .route-strip {
+            display: grid;
+            grid-template-columns: 1fr auto 1fr auto 1fr;
+            align-items: center;
+            gap: 8px;
+            padding: 14px;
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            background: var(--surface-soft);
+        }
+
+        .route-node {
+            min-height: 58px;
+            display: grid;
+            place-items: center;
+            text-align: center;
+            color: #344054;
+            font-size: 12px;
+            font-weight: 900;
+            line-height: 1.35;
+        }
+
+        .route-line {
+            height: 2px;
+            min-width: 34px;
+            background: var(--line);
+        }
+
+        .explanation {
+            color: var(--ink);
+            line-height: 1.55;
+        }
+
+        .explanation-list {
+            display: grid;
+            gap: 8px;
+            margin-top: 10px;
+            color: var(--muted);
+            line-height: 1.5;
+            list-style-position: inside;
+        }
+
+        .technical-details {
+            margin-top: 18px;
+            border-top: 1px solid var(--line);
+            padding-top: 16px;
+        }
+
+        .technical-details summary {
+            cursor: pointer;
+            color: var(--ink);
+            font-weight: 900;
+        }
+
+        .tech-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 10px 14px;
+            margin-top: 14px;
+        }
+
+        .tech-item {
+            border-left: 3px solid var(--line);
+            padding-left: 10px;
+        }
+
+        .tech-label {
+            color: var(--muted);
+            display: block;
+            font-size: 12px;
+            font-weight: 900;
+            margin-bottom: 4px;
+        }
+
+        .tech-value {
+            color: var(--ink);
+            font-size: 14px;
+            font-weight: 800;
+            overflow-wrap: anywhere;
+        }
+
+        .feature-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-top: 12px;
+        }
+
+        .feature-chip {
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            background: #ffffff;
+            color: #344054;
+            padding: 5px 7px;
+            font-size: 12px;
+            font-weight: 800;
+        }
+
+        .payload-preview {
+            margin-top: 12px;
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            background: #0f172a;
+            color: #d1e8ff;
+            padding: 12px;
+            font-size: 12px;
+            line-height: 1.55;
+            overflow: auto;
+            max-height: 220px;
+        }
+
+        .error-box {
+            color: var(--red);
+            background: var(--red-soft);
+            border: 1px solid #f8b4ad;
+            border-radius: 8px;
+            padding: 12px;
+            line-height: 1.55;
+            font-weight: 800;
+        }
+
+        .loading-text {
+            color: var(--blue);
+            font-weight: 900;
+        }
+
+        .footer-note {
+            color: var(--muted);
+            margin-top: 16px;
+            font-size: 12px;
+            line-height: 1.5;
+            text-align: center;
+        }
+
+        @media (max-width: 980px) {
+            .workspace {
+                grid-template-columns: 1fr;
+            }
+
+            .result-panel {
+                position: static;
+            }
+        }
+
+        @media (max-width: 700px) {
+            .header-inner,
+            .page {
+                padding-left: 14px;
+                padding-right: 14px;
+            }
+
+            .header-inner {
+                align-items: flex-start;
+                flex-direction: column;
+            }
+
+            .health {
+                width: 100%;
+                justify-content: space-between;
+            }
+
+            .panel-header,
+            .panel-body {
+                padding-left: 16px;
+                padding-right: 16px;
+            }
+
+            .scenario-row,
+            .form-grid,
+            .tech-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .eta-block {
+                grid-template-columns: 1fr;
+                gap: 8px;
+            }
+
+            .eta-number {
+                font-size: 62px;
+            }
+
+            .route-strip {
+                grid-template-columns: 1fr;
+            }
+
+            .route-line {
+                width: 2px;
+                min-width: 2px;
+                height: 18px;
+                margin: 0 auto;
+            }
+        }
+    </style>
+</head>
+
+<body>
+<header class="app-header">
+    <div class="header-inner">
+        <div class="brand">
+            <div class="brand-mark">ETA</div>
+            <div>
+                <div class="brand-title">ETA Operations Console</div>
+                <div class="brand-subtitle">LightGBM Regressor + context_cluster từ BIRCH</div>
+            </div>
+        </div>
+
+        <div id="healthBadge" class="health">
+            <span class="health-dot" aria-hidden="true"></span>
+            <span>Backend: <span id="healthText">đang kiểm tra</span></span>
+        </div>
+    </div>
+</header>
+
+<main class="page">
+    <div class="workspace">
+        <section class="panel" aria-labelledby="formTitle">
+            <div class="panel-header">
+                <div class="eyebrow">Điều phối đơn hàng</div>
+                <h1 id="formTitle">Dự đoán thời gian giao hàng</h1>
+                <p class="panel-copy">
+                    Nhập thông tin mà khách hàng hoặc điều phối viên dễ hiểu. Các trường kỹ thuật được hệ thống quy đổi để khớp pipeline model đã train.
+                </p>
+            </div>
+
+            <div class="panel-body">
+                <div class="scenario-row" aria-label="Mẫu vận hành">
+                    <button type="button" class="scenario-btn" data-scenario="normal">
+                        <span class="scenario-dot" aria-hidden="true"></span>
+                        <span>Đơn bình thường</span>
+                    </button>
+                    <button type="button" class="scenario-btn" data-scenario="rush">
+                        <span class="scenario-dot" aria-hidden="true"></span>
+                        <span>Giờ cao điểm</span>
+                    </button>
+                    <button type="button" class="scenario-btn" data-scenario="large">
+                        <span class="scenario-dot" aria-hidden="true"></span>
+                        <span>Đơn lớn</span>
+                    </button>
+                </div>
+
+                <form id="etaForm">
+                    <div class="form-section">
+                        <div class="section-heading">Thông tin khách hàng nhìn thấy</div>
+                        <div class="form-grid">
+                            <div class="field">
+                                <label for="storeCategory">Loại cửa hàng</label>
+                                <select id="storeCategory" required>
+                                    <option value="american">American / đồ ăn nhanh</option>
+                                    <option value="pizza">Pizza</option>
+                                    <option value="burger">Burger</option>
+                                    <option value="mexican">Mexican</option>
+                                    <option value="chinese">Trung Hoa</option>
+                                    <option value="japanese">Nhật Bản</option>
+                                    <option value="dessert">Tráng miệng</option>
+                                    <option value="unknown">Khác</option>
+                                </select>
+                            </div>
+
+                            <div class="field">
+                                <label for="orderValueVnd">Tổng tiền đơn hàng (VND)</label>
+                                <input id="orderValueVnd" type="number" min="0" step="1000" inputmode="numeric" required />
+                                <div class="hint">Frontend quy đổi sang `subtotal = VND / 100` để khớp dataset DoorDash.</div>
+                            </div>
+
+                            <div class="field">
+                                <label for="totalItems">Số món</label>
+                                <input id="totalItems" type="number" min="1" step="1" required />
+                                <div id="itemCountStatus" class="field-message" aria-live="polite"></div>
+                            </div>
+
+                            <div class="field">
+                                <label for="distinctItems">Số loại món</label>
+                                <input id="distinctItems" type="number" min="1" step="1" required />
+                                <div id="distinctItemsStatus" class="field-message" aria-live="polite"></div>
+                            </div>
+
+                            <div class="field full">
+                                <label for="travelMinutes">Thời gian di chuyển dự kiến (phút)</label>
+                                <input id="travelMinutes" type="number" min="1" step="1" required />
+                                <div class="hint">Frontend gửi `estimated_store_to_consumer_driving_duration` theo giây.</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <details class="advanced">
+                        <summary>Cấu hình vận hành nâng cao</summary>
+                        <div class="advanced-content">
+                            <div class="divider-title">Tình trạng tài xế và đơn tồn</div>
+                            <div class="form-grid">
+                                <div class="field">
+                                    <label for="onshiftPartners">Tài xế khả dụng trong khu vực</label>
+                                    <input id="onshiftPartners" type="number" min="1" step="1" />
+                                    <div class="hint">Số tài xế đang online và có thể được hệ thống điều phối trong khu vực.</div>
+                                    <div id="driverSupplyStatus" class="field-message" aria-live="polite"></div>
+                                </div>
+
+                                <div class="field">
+                                    <label for="busyRate">Tỷ lệ tài xế đang bận (%)</label>
+                                    <input id="busyRate" type="number" min="0" max="100" step="1" />
+                                    <div class="hint">Frontend sẽ tự quy đổi thành số tài xế đang bận để gửi cho model.</div>
+                                    <div id="driverBusyStatus" class="field-message" aria-live="polite"></div>
+                                </div>
+
+                                <div class="field full">
+                                    <label for="outstandingOrders">Đơn đang chờ xử lý trong khu vực</label>
+                                    <input id="outstandingOrders" type="number" min="0" step="1" />
+                                    <div class="hint">Số đơn chưa được xử lý hoặc đang chờ phân phối tài xế.</div>
+                                </div>
+                            </div>
+
+                            <div class="divider-title">Mã triển khai nội bộ</div>
+                            <div class="form-grid">
+                                <div class="field">
+                                    <label for="marketId">Khu vực giao hàng</label>
+                                    <select id="marketId">
+                                        <option value="1.0">Khu vực 1 - lõi đô thị</option>
+                                        <option value="2.0">Khu vực 2 - nhu cầu cao</option>
+                                        <option value="3.0">Khu vực 3 - bán kính xa hơn</option>
+                                        <option value="4.0">Khu vực 4 - tải biến động</option>
+                                        <option value="5.0">Khu vực 5 - dữ liệu ít hơn</option>
+                                        <option value="unknown">Không rõ - nhóm unknown</option>
+                                    </select>
+                                    <div id="marketStatus" class="hint status-hint" aria-live="polite"></div>
+                                </div>
+
+                                <div class="field">
+                                    <label for="orderProtocol">Kênh đặt đơn</label>
+                                    <select id="orderProtocol">
+                                        <option value="1.0">Ứng dụng - dữ liệu đầy đủ</option>
+                                        <option value="2.0">Website - khách tự nhập</option>
+                                        <option value="3.0">Đối tác tích hợp - có thể trễ đồng bộ</option>
+                                        <option value="4.0">Kênh khác - thông tin hạn chế</option>
+                                        <option value="unknown">Không rõ - nhóm unknown</option>
+                                    </select>
+                                    <div id="channelStatus" class="hint status-hint" aria-live="polite"></div>
+                                </div>
+
+                                <div class="field full">
+                                    <label for="storeId">Mã cửa hàng nội bộ</label>
+                                    <input id="storeId" type="text" />
+                                    <div class="hint">`created_at` luôn được lấy tự động bằng `new Date()` khi bấm dự đoán.</div>
+                                </div>
+                            </div>
+                        </div>
+                    </details>
+
+                    <div id="inputNotice" class="input-notice" hidden></div>
+
+                    <div class="actions">
+                        <button id="predictBtn" type="submit" class="primary-btn">Dự đoán ETA</button>
+                        <button id="resetBtn" type="button" class="secondary-btn">Đặt lại mẫu thường</button>
+                    </div>
+                </form>
+            </div>
+        </section>
+
+        <section class="panel result-panel" aria-labelledby="resultTitle">
+            <div class="panel-header">
+                <div class="eyebrow">Kết quả cho khách hàng</div>
+                <h2 id="resultTitle">ETA dự đoán</h2>
+                <p class="panel-copy">Kết quả chính tập trung vào thời gian, khoảng tham khảo và trạng thái vận hành.</p>
+            </div>
+
+            <div class="panel-body">
+                <div id="resultBox" class="result-summary">
+                    <div class="result-topline">
+                        <span id="statusBadge" class="status-badge">Chưa dự đoán</span>
+                        <span id="createdTime" class="created-time">Thời điểm đặt: tự động</span>
+                    </div>
+
+                    <div class="eta-block">
+                        <div id="etaNumber" class="eta-number">--</div>
+                        <div class="eta-meta">
+                            <div class="eta-unit">phút</div>
+                            <div id="etaRange" class="eta-range">Khoảng tham khảo sẽ hiển thị sau khi dự đoán.</div>
+                        </div>
+                    </div>
+
+                    <div class="route-strip" aria-label="Luồng giao hàng">
+                        <div class="route-node">Nhận đơn</div>
+                        <div class="route-line" aria-hidden="true"></div>
+                        <div class="route-node">Chuẩn bị món</div>
+                        <div class="route-line" aria-hidden="true"></div>
+                        <div class="route-node">Giao đến khách</div>
+                    </div>
+
+                    <div id="explanation" class="explanation">
+                        Chọn một mẫu hoặc nhập thông tin đơn hàng để hệ thống dự đoán ETA.
+                    </div>
+                </div>
+
+                <details class="technical-details">
+                    <summary>Chi tiết kỹ thuật cho giảng viên</summary>
+                    <div class="tech-grid">
+                        <div class="tech-item">
+                            <span class="tech-label">Model used</span>
+                            <span id="techModel" class="tech-value">--</span>
+                        </div>
+                        <div class="tech-item">
+                            <span class="tech-label">Context cluster</span>
+                            <span id="techCluster" class="tech-value">--</span>
+                        </div>
+                        <div class="tech-item">
+                            <span class="tech-label">Busy ratio</span>
+                            <span id="techBusyRatio" class="tech-value">--</span>
+                        </div>
+                        <div class="tech-item">
+                            <span class="tech-label">Load score</span>
+                            <span id="techLoadScore" class="tech-value">--</span>
+                        </div>
+                    </div>
+
+                    <div class="divider-title">Feature chính backend đã tạo</div>
+                    <div id="featureList" class="feature-list">
+                        <span class="feature-chip">created_hour</span>
+                        <span class="feature-chip">busy_ratio</span>
+                        <span class="feature-chip">load_score</span>
+                        <span class="feature-chip">context_cluster</span>
+                    </div>
+
+                    <div class="divider-title">Payload gửi đến API</div>
+                    <pre id="payloadPreview" class="payload-preview">{}</pre>
+                </details>
+
+                <p class="footer-note">
+                    Khoảng tham khảo là heuristic trình bày cho demo, không phải khoảng tin cậy thống kê được hiệu chỉnh.
+                </p>
+            </div>
+        </section>
+    </div>
+</main>
+
+<script>
+    const API_BASE = window.location.port === "5000"
+        ? window.location.origin
+        : "http://127.0.0.1:5000";
+    const API_HEALTH = `${API_BASE}/health`;
+    const API_PREDICT = `${API_BASE}/predict`;
+
+    const DEFAULT_FEATURES = [
+        "created_hour",
+        "created_dayofweek",
+        "is_weekend",
+        "is_lunch_time",
+        "is_dinner_time",
+        "busy_ratio",
+        "partner_supply_gap",
+        "outstanding_per_onshift",
+        "load_score",
+        "avg_item_price",
+        "items_per_distinct",
+        "item_price_range",
+        "log_subtotal",
+        "context_cluster"
+    ];
+
+    const CATEGORY_LABELS = {
+        american: "American / đồ ăn nhanh",
+        pizza: "Pizza",
+        burger: "Burger",
+        mexican: "Mexican",
+        chinese: "Trung Hoa",
+        japanese: "Nhật Bản",
+        dessert: "Tráng miệng",
+        unknown: "Khác"
+    };
+
+    const MARKET_STATUS = {
+        "1.0": {
+            label: "Khu vực lõi đô thị",
+            detail: "Mật độ đơn ổn định, thời gian di chuyển thường ngắn hơn."
+        },
+        "2.0": {
+            label: "Khu vực nhu cầu cao",
+            detail: "Dễ tăng tải vào giờ ăn, cần theo dõi tài xế bận và đơn chờ."
+        },
+        "3.0": {
+            label: "Khu vực bán kính xa hơn",
+            detail: "ETA nhạy hơn với thời gian di chuyển và nguồn cung tài xế."
+        },
+        "4.0": {
+            label: "Khu vực tải biến động",
+            detail: "Tình trạng đơn tồn có thể dao động mạnh giữa các khung giờ."
+        },
+        "5.0": {
+            label: "Khu vực ít dữ liệu hơn",
+            detail: "Model vẫn dự đoán được nhưng nên đọc kết quả thận trọng hơn."
+        },
+        unknown: {
+            label: "Không rõ khu vực",
+            detail: "Backend đưa về nhóm unknown để tránh lỗi category chưa biết."
+        }
+    };
+
+    const CHANNEL_STATUS = {
+        "1.0": {
+            label: "Ứng dụng",
+            detail: "Kênh chuẩn, thường có dữ liệu đơn hàng đầy đủ nhất."
+        },
+        "2.0": {
+            label: "Website",
+            detail: "Dữ liệu phụ thuộc nhiều vào thông tin khách tự nhập."
+        },
+        "3.0": {
+            label: "Đối tác tích hợp",
+            detail: "Có thể phát sinh độ trễ đồng bộ hoặc thiếu vài trường vận hành."
+        },
+        "4.0": {
+            label: "Kênh khác",
+            detail: "Thông tin hạn chế hơn, kết quả nên được xem như tham khảo."
+        },
+        unknown: {
+            label: "Không rõ kênh",
+            detail: "Backend đưa về nhóm unknown để tránh lỗi category chưa biết."
+        }
+    };
+
+    const CLUSTER_MEANING = {
+        0: "ngữ cảnh vận hành phổ biến",
+        1: "ngữ cảnh đơn nhiều món",
+        2: "ngữ cảnh tải thị trường cao",
+        3: "ngữ cảnh tải thấp",
+        4: "ngữ cảnh ETA trung bình cao"
+    };
+
+    const SCENARIOS = {
+        normal: {
+            storeCategory: "american",
+            totalItems: 4,
+            distinctItems: 3,
+            orderValueVnd: 180000,
+            travelMinutes: 9,
+            onshiftPartners: 25,
+            busyRate: 55,
+            outstandingOrders: 30,
+            marketId: "1.0",
+            orderProtocol: "1.0",
+            storeId: "123"
+        },
+        rush: {
+            storeCategory: "pizza",
+            totalItems: 5,
+            distinctItems: 4,
+            orderValueVnd: 260000,
+            travelMinutes: 15,
+            onshiftPartners: 28,
+            busyRate: 90,
+            outstandingOrders: 85,
+            marketId: "2.0",
+            orderProtocol: "1.0",
+            storeId: "888"
+        },
+        large: {
+            storeCategory: "chinese",
+            totalItems: 10,
+            distinctItems: 7,
+            orderValueVnd: 420000,
+            travelMinutes: 12,
+            onshiftPartners: 22,
+            busyRate: 65,
+            outstandingOrders: 45,
+            marketId: "3.0",
+            orderProtocol: "2.0",
+            storeId: "456"
+        }
+    };
+
+    const form = document.getElementById("etaForm");
+    const predictBtn = document.getElementById("predictBtn");
+    const resetBtn = document.getElementById("resetBtn");
+    const healthBadge = document.getElementById("healthBadge");
+    const healthText = document.getElementById("healthText");
+    const statusBadge = document.getElementById("statusBadge");
+    const createdTime = document.getElementById("createdTime");
+    const etaNumber = document.getElementById("etaNumber");
+    const etaRange = document.getElementById("etaRange");
+    const explanation = document.getElementById("explanation");
+    const techModel = document.getElementById("techModel");
+    const techCluster = document.getElementById("techCluster");
+    const techBusyRatio = document.getElementById("techBusyRatio");
+    const techLoadScore = document.getElementById("techLoadScore");
+    const featureList = document.getElementById("featureList");
+    const payloadPreview = document.getElementById("payloadPreview");
+    const itemCountStatus = document.getElementById("itemCountStatus");
+    const distinctItemsStatus = document.getElementById("distinctItemsStatus");
+    const driverSupplyStatus = document.getElementById("driverSupplyStatus");
+    const driverBusyStatus = document.getElementById("driverBusyStatus");
+    const marketStatus = document.getElementById("marketStatus");
+    const channelStatus = document.getElementById("channelStatus");
+    const inputNotice = document.getElementById("inputNotice");
+
+    function byId(id) {
+        return document.getElementById(id);
+    }
+
+    function setValue(id, value) {
+        byId(id).value = value;
+    }
+
+    function getValue(id) {
+        return byId(id).value;
+    }
+
+    function getNumber(id) {
+        const value = Number(getValue(id));
+        return Number.isFinite(value) ? value : 0;
+    }
+
+    function clamp(number, min, max) {
+        return Math.min(Math.max(number, min), max);
+    }
+
+    function getDriverLoadInputs() {
+        const onshiftDrivers = Math.max(1, Math.round(getNumber("onshiftPartners") || 1));
+        const busyRate = clamp(getNumber("busyRate") || 0, 0, 100);
+        const busyDrivers = Math.round(onshiftDrivers * busyRate / 100);
+        const outstandingOrders = Math.max(0, Math.round(getNumber("outstandingOrders")));
+
+        return {
+            onshiftDrivers,
+            busyRate,
+            busyDrivers,
+            outstandingOrders
+        };
+    }
+
+    function pad(number) {
+        return String(number).padStart(2, "0");
+    }
+
+    function toLocalTimestamp(date) {
+        return [
+            date.getFullYear(),
+            pad(date.getMonth() + 1),
+            pad(date.getDate())
+        ].join("-") + `T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+    }
+
+    function formatDateTime(date) {
+        return new Intl.DateTimeFormat("vi-VN", {
+            hour: "2-digit",
+            minute: "2-digit",
+            day: "2-digit",
+            month: "2-digit",
+            year: "numeric"
+        }).format(date);
+    }
+
+    function estimateOrderPlaceDuration(category, totalItems, distinctItems) {
+        const categoryExtra = {
+            pizza: 90,
+            chinese: 70,
+            japanese: 65,
+            burger: 25,
+            mexican: 30,
+            dessert: -25,
+            american: 0,
+            unknown: 10
+        };
+
+        const baseSeconds = 210;
+        const itemCost = totalItems * 18;
+        const distinctCost = distinctItems * 20;
+        const extra = categoryExtra[category] || 0;
+        return clamp(Math.round(baseSeconds + itemCost + distinctCost + extra), 180, 900);
+    }
+
+    function estimateItemPrices(subtotal, totalItems) {
+        const average = subtotal / Math.max(totalItems, 1);
+        const minItemPrice = Math.max(1, Math.round(average * 0.55));
+        const maxItemPrice = Math.max(minItemPrice, Math.round(average * 1.55));
+        return { minItemPrice, maxItemPrice };
+    }
+
+    function computeDerived(payload) {
+        const onshift = Number(payload.total_onshift_partners) || 0;
+        const busy = Number(payload.total_busy_partners) || 0;
+        const outstanding = Number(payload.total_outstanding_orders) || 0;
+
+        return {
+            busyRatio: onshift > 0 ? busy / onshift : 1,
+            loadScore: onshift > 0 ? outstanding / onshift : outstanding
+        };
+    }
+
+    function setFieldMessage(element, message, state = "") {
+        element.className = `field-message${state ? ` is-${state}` : ""}`;
+        element.textContent = message;
+    }
+
+    function updateSelectStatuses() {
+        const marketInfo = MARKET_STATUS[getValue("marketId")] || MARKET_STATUS.unknown;
+        const channelInfo = CHANNEL_STATUS[getValue("orderProtocol")] || CHANNEL_STATUS.unknown;
+
+        marketStatus.textContent = `${marketInfo.label}: ${marketInfo.detail}`;
+        channelStatus.textContent = `${channelInfo.label}: ${channelInfo.detail}`;
+    }
+
+    function renderInputNotice(validation) {
+        const messages = [...validation.errors, ...validation.warnings];
+
+        if (messages.length === 0) {
+            inputNotice.hidden = true;
+            inputNotice.textContent = "";
+            inputNotice.className = "input-notice";
+            return;
+        }
+
+        inputNotice.hidden = false;
+        inputNotice.className = `input-notice ${validation.errors.length > 0 ? "is-error" : "is-warning"}`;
+        inputNotice.innerHTML = messages.map(escapeHtml).join("<br>");
+    }
+
+    function validateInputs() {
+        const errors = [];
+        const warnings = [];
+        const totalItemsValue = Number(getValue("totalItems"));
+        const distinctItemsValue = Number(getValue("distinctItems"));
+        const { onshiftDrivers, busyRate, busyDrivers, outstandingOrders } = getDriverLoadInputs();
+        const distinctItemsInput = byId("distinctItems");
+
+        distinctItemsInput.setCustomValidity("");
+        setFieldMessage(itemCountStatus, "");
+        setFieldMessage(distinctItemsStatus, "");
+        setFieldMessage(driverSupplyStatus, "");
+        setFieldMessage(driverBusyStatus, "");
+
+        if (Number.isFinite(totalItemsValue) && totalItemsValue >= 1) {
+            const totalItems = Math.round(totalItemsValue);
+            distinctItemsInput.max = String(totalItems);
+            setFieldMessage(itemCountStatus, `Tổng số món trong đơn: ${totalItems}.`);
+        } else {
+            distinctItemsInput.removeAttribute("max");
+        }
+
+        if (
+            Number.isFinite(totalItemsValue)
+            && Number.isFinite(distinctItemsValue)
+            && totalItemsValue >= 1
+            && distinctItemsValue >= 1
+        ) {
+            const totalItems = Math.round(totalItemsValue);
+            const distinctItems = Math.round(distinctItemsValue);
+
+            if (distinctItems > totalItems) {
+                const message = "Số loại món không được lớn hơn số món. Ví dụ 4 món thì tối đa 4 loại món.";
+                errors.push(message);
+                distinctItemsInput.setCustomValidity(message);
+                setFieldMessage(distinctItemsStatus, message, "error");
+            } else if (distinctItems === totalItems) {
+                setFieldMessage(distinctItemsStatus, "Mỗi món thuộc một loại riêng.", "warning");
+            } else {
+                setFieldMessage(distinctItemsStatus, "Số loại món hợp lệ.");
+            }
+        }
+
+        const freeDrivers = onshiftDrivers - busyDrivers;
+        const loadScore = outstandingOrders / onshiftDrivers;
+        setFieldMessage(driverSupplyStatus, `Quy đổi khoảng ${busyDrivers} tài xế bận, còn ${freeDrivers} tài xế có thể nhận đơn.`);
+
+        if (busyRate >= 85) {
+            const message = "Tỷ lệ tài xế đang bận cao, hệ thống có thể mất thêm thời gian để phân phối đơn.";
+            warnings.push(message);
+            setFieldMessage(driverBusyStatus, message, "warning");
+        } else {
+            setFieldMessage(driverBusyStatus, `Tỷ lệ tài xế đang bận: ${Math.round(busyRate)}%.`);
+        }
+
+        if (loadScore >= 2.5) {
+            warnings.push("Số đơn đang chờ nhiều so với lượng tài xế khả dụng, ETA có nguy cơ tăng.");
+        }
+
+        renderInputNotice({ errors, warnings });
+
+        return {
+            errors,
+            warnings,
+            isValid: errors.length === 0
+        };
+    }
+
+    function buildPayload() {
+        const category = getValue("storeCategory");
+        const totalItems = Math.max(1, Math.round(getNumber("totalItems")));
+        const distinctItems = Math.max(1, Math.round(getNumber("distinctItems")));
+        const orderValueVnd = Math.max(0, getNumber("orderValueVnd"));
+        const subtotal = Math.round(orderValueVnd / 100);
+        const travelMinutes = Math.max(1, getNumber("travelMinutes"));
+        const prices = estimateItemPrices(subtotal, totalItems);
+        const { onshiftDrivers, busyDrivers, outstandingOrders } = getDriverLoadInputs();
+        const now = new Date();
+
+        return {
+            market_id: getValue("marketId") || "1.0",
+            store_id: getValue("storeId") || "demo-store",
+            store_primary_category: category,
+            order_protocol: getValue("orderProtocol") || "1.0",
+            total_items: totalItems,
+            subtotal: subtotal,
+            num_distinct_items: distinctItems,
+            min_item_price: prices.minItemPrice,
+            max_item_price: prices.maxItemPrice,
+            total_onshift_partners: onshiftDrivers,
+            total_busy_partners: busyDrivers,
+            total_outstanding_orders: outstandingOrders,
+            estimated_order_place_duration: estimateOrderPlaceDuration(category, totalItems, distinctItems),
+            estimated_store_to_consumer_driving_duration: Math.round(travelMinutes * 60),
+            created_at: toLocalTimestamp(now)
+        };
+    }
+
+    function applyScenario(name) {
+        const data = SCENARIOS[name];
+        if (!data) return;
+
+        Object.entries(data).forEach(([key, value]) => setValue(key, value));
+        updateSelectStatuses();
+        validateInputs();
+        const payload = buildPayload();
+        payloadPreview.textContent = JSON.stringify(payload, null, 2);
+        createdTime.textContent = `Thời điểm đặt: ${formatDateTime(new Date())}`;
+    }
+
+    function getDiagnostics(data) {
+        return data.diagnostics || {};
+    }
+
+    function extractEta(data) {
+        if (Number.isFinite(Number(data.predicted_eta_rounded))) {
+            return Number(data.predicted_eta_rounded);
+        }
+        return Math.round(Number(data.predicted_eta_minutes));
+    }
+
+    function classifyStatus(eta, payload, data) {
+        const diagnostics = getDiagnostics(data);
+        const derived = computeDerived(payload);
+        const busyRatio = Number(diagnostics.busy_ratio ?? data.busy_ratio ?? derived.busyRatio);
+        const loadScore = Number(diagnostics.load_score ?? data.load_score ?? derived.loadScore);
+        const hour = new Date(payload.created_at).getHours();
+        const isPeakMealTime = (hour >= 11 && hour <= 13) || (hour >= 17 && hour <= 20);
+
+        if (eta >= 55 || busyRatio >= 0.85 || loadScore >= 4.5) {
+            return { key: "late", label: "Có nguy cơ giao chậm" };
+        }
+
+        if (eta >= 40 || busyRatio >= 0.65 || loadScore >= 2.5 || isPeakMealTime) {
+            return { key: "peak", label: "Giờ cao điểm" };
+        }
+
+        return { key: "normal", label: "Bình thường" };
+    }
+
+    function buildInterval(eta, statusKey) {
+        const statusExtra = statusKey === "late" ? 4 : statusKey === "peak" ? 2 : 0;
+        const spread = Math.max(5, Math.round(eta * 0.12) + statusExtra);
+        return {
+            low: Math.max(1, eta - spread),
+            high: eta + spread
+        };
+    }
+
+    function buildExplanation(payload, data, status) {
+        const diagnostics = getDiagnostics(data);
+        const derived = computeDerived(payload);
+        const busyRatio = Number(diagnostics.busy_ratio ?? data.busy_ratio ?? derived.busyRatio);
+        const loadScore = Number(diagnostics.load_score ?? data.load_score ?? derived.loadScore);
+        const cluster = diagnostics.context_cluster ?? data.context_cluster;
+        const reasons = [];
+        const hour = new Date(payload.created_at).getHours();
+        const marketInfo = MARKET_STATUS[payload.market_id] || MARKET_STATUS.unknown;
+        const channelInfo = CHANNEL_STATUS[payload.order_protocol] || CHANNEL_STATUS.unknown;
+
+        if ((hour >= 11 && hour <= 13) || (hour >= 17 && hour <= 20)) {
+            reasons.push("Đơn được tạo vào khung giờ ăn, nhu cầu giao hàng có thể cao hơn bình thường.");
+        }
+
+        if (busyRatio >= 0.85) {
+            reasons.push("Tỷ lệ tài xế đang bận cao, hệ thống có thể mất thêm thời gian để phân phối đơn.");
+        } else if (busyRatio >= 0.65) {
+            reasons.push("Tỷ lệ tài xế đang bận ở mức đáng theo dõi.");
+        }
+
+        if (loadScore >= 4.5) {
+            reasons.push("Số đơn đang chờ nhiều so với lượng tài xế khả dụng, ETA có nguy cơ tăng.");
+        } else if (loadScore >= 2.5) {
+            reasons.push("Lượng đơn đang chờ tương đối lớn so với số tài xế khả dụng.");
+        }
+
+        if (payload.total_items >= 8 || payload.num_distinct_items >= 6) {
+            reasons.push("Đơn có nhiều món hoặc nhiều loại món, thời gian chuẩn bị có thể dài hơn.");
+        }
+
+        if (payload.estimated_store_to_consumer_driving_duration >= 12 * 60) {
+            reasons.push("Thời gian di chuyển dự kiến dài, đóng góp trực tiếp vào ETA.");
+        }
+
+        if (["pizza", "chinese", "japanese"].includes(payload.store_primary_category)) {
+            reasons.push(`${CATEGORY_LABELS[payload.store_primary_category]} có thể cần thêm thời gian chuẩn bị trong một số ca vận hành.`);
+        }
+
+        if (reasons.length === 0) {
+            reasons.push("Tải vận hành, độ phức tạp đơn và thời gian di chuyển đều ở mức ổn định.");
+        }
+
+        reasons.push(`${marketInfo.label}: ${marketInfo.detail}`);
+        reasons.push(`${channelInfo.label}: ${channelInfo.detail}`);
+
+        const clusterText = cluster === undefined || cluster === null
+            ? "BIRCH chưa trả context_cluster."
+            : `BIRCH bổ sung context_cluster ${cluster} (${CLUSTER_MEANING[cluster] || "ngữ cảnh chưa mô tả"}).`;
+
+        return {
+            headline: status.key === "normal"
+                ? "ETA đang ở mức dễ chấp nhận cho khách hàng."
+                : status.key === "peak"
+                    ? "ETA tăng do bối cảnh vận hành có dấu hiệu cao điểm."
+                    : "ETA cần được theo dõi vì có dấu hiệu giao chậm.",
+            reasons,
+            clusterText
+        };
+    }
+
+    function setHealth(ok) {
+        healthBadge.classList.remove("is-ok", "is-down");
+        healthBadge.classList.add(ok ? "is-ok" : "is-down");
+        healthText.textContent = ok ? "sẵn sàng" : "chưa kết nối";
+    }
+
+    async function checkBackend() {
+        try {
+            const response = await fetch(API_HEALTH);
+            if (!response.ok) throw new Error("Backend health check failed");
+            setHealth(true);
+        } catch (error) {
+            setHealth(false);
+        }
+    }
+
+    function renderLoading() {
+        statusBadge.className = "status-badge";
+        statusBadge.textContent = "Đang dự đoán";
+        etaNumber.textContent = "--";
+        etaRange.textContent = "Backend đang tạo feature, tính context_cluster và chạy LightGBM.";
+        explanation.innerHTML = `<span class="loading-text">Đang phân tích đơn hàng...</span>`;
+    }
+
+    function renderError(message) {
+        statusBadge.className = "status-badge late";
+        statusBadge.textContent = "Lỗi API";
+        etaNumber.textContent = "--";
+        etaRange.textContent = "Không có ETA vì request chưa hoàn tất.";
+        explanation.innerHTML = `
+            <div class="error-box">
+                ${escapeHtml(message)}<br>
+                Kiểm tra backend bằng lệnh: <code>python backend/app.py</code>
+            </div>
+        `;
+    }
+
+    function renderValidationError(messages) {
+        statusBadge.className = "status-badge late";
+        statusBadge.textContent = "Cần sửa dữ liệu";
+        etaNumber.textContent = "--";
+        etaRange.textContent = "Chưa gửi API vì dữ liệu nhập chưa hợp lệ.";
+        explanation.innerHTML = `
+            <div class="error-box">
+                ${messages.map(escapeHtml).join("<br>")}
+            </div>
+        `;
+    }
+
+    function escapeHtml(value) {
+        return String(value)
+            .replaceAll("&", "&amp;")
+            .replaceAll("<", "&lt;")
+            .replaceAll(">", "&gt;")
+            .replaceAll('"', "&quot;")
+            .replaceAll("'", "&#039;");
+    }
+
+    function renderFeatureList(features) {
+        const mainFeatures = Array.isArray(features) && features.length > 0 ? features : DEFAULT_FEATURES;
+        featureList.innerHTML = "";
+
+        mainFeatures.forEach((feature) => {
+            const chip = document.createElement("span");
+            chip.className = "feature-chip";
+            chip.textContent = feature;
+            featureList.appendChild(chip);
+        });
+    }
+
+    function renderTechnicalDetails(data, payload) {
+        const diagnostics = getDiagnostics(data);
+        const derived = computeDerived(payload);
+        const busyRatio = diagnostics.busy_ratio ?? data.busy_ratio ?? derived.busyRatio;
+        const loadScore = diagnostics.load_score ?? data.load_score ?? derived.loadScore;
+        const cluster = diagnostics.context_cluster ?? data.context_cluster;
+
+        techModel.textContent = diagnostics.model_used || data.model_used || "LightGBM Regressor + context_cluster";
+        techCluster.textContent = cluster === undefined || cluster === null ? "--" : String(cluster);
+        techBusyRatio.textContent = Number.isFinite(Number(busyRatio)) ? Number(busyRatio).toFixed(3) : "--";
+        techLoadScore.textContent = Number.isFinite(Number(loadScore)) ? Number(loadScore).toFixed(3) : "--";
+        renderFeatureList(diagnostics.generated_features || data.generated_features || DEFAULT_FEATURES);
+        payloadPreview.textContent = JSON.stringify(payload, null, 2);
+    }
+
+    function renderResult(data, payload) {
+        const eta = extractEta(data);
+        const status = classifyStatus(eta, payload, data);
+        const interval = buildInterval(eta, status.key);
+        const note = buildExplanation(payload, data, status);
+
+        statusBadge.className = `status-badge ${status.key}`;
+        statusBadge.textContent = status.label;
+        etaNumber.textContent = Number.isFinite(eta) ? eta : "--";
+        etaRange.textContent = `Khoảng tham khảo: ${interval.low} - ${interval.high} phút`;
+        createdTime.textContent = `Thời điểm đặt: ${formatDateTime(new Date(payload.created_at))}`;
+        explanation.innerHTML = `
+            <strong>${escapeHtml(note.headline)}</strong>
+            <ul class="explanation-list">
+                ${note.reasons.map((reason) => `<li>${escapeHtml(reason)}</li>`).join("")}
+                <li>${escapeHtml(note.clusterText)}</li>
+            </ul>
+        `;
+
+        renderTechnicalDetails(data, payload);
+    }
+
+    form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+
+        const validation = validateInputs();
+
+        if (!validation.isValid) {
+            form.reportValidity();
+            renderValidationError(validation.errors);
+            return;
+        }
+
+        const payload = buildPayload();
+        payloadPreview.textContent = JSON.stringify(payload, null, 2);
+        renderLoading();
+        predictBtn.disabled = true;
+        predictBtn.textContent = "Đang dự đoán...";
+
+        try {
+            const response = await fetch(API_PREDICT, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(payload)
+            });
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                const detail = Array.isArray(data.details) && data.details.length > 0
+                    ? ` ${data.details.join(" ")}`
+                    : "";
+                throw new Error(`${data.error || "API trả về lỗi."}${detail}`);
+            }
+
+            renderResult(data, payload);
+            setHealth(true);
+        } catch (error) {
+            renderError(error.message);
+            setHealth(false);
+        } finally {
+            predictBtn.disabled = false;
+            predictBtn.textContent = "Dự đoán ETA";
+        }
+    });
+
+    document.querySelectorAll("[data-scenario]").forEach((button) => {
+        button.addEventListener("click", () => applyScenario(button.dataset.scenario));
+    });
+
+    [
+        "totalItems",
+        "distinctItems",
+        "onshiftPartners",
+        "busyRate",
+        "outstandingOrders",
+        "marketId",
+        "orderProtocol"
+    ].forEach((id) => {
+        byId(id).addEventListener("input", () => {
+            updateSelectStatuses();
+            validateInputs();
+        });
+
+        byId(id).addEventListener("change", () => {
+            updateSelectStatuses();
+            validateInputs();
+        });
+    });
+
+    resetBtn.addEventListener("click", () => applyScenario("normal"));
+
+    applyScenario("normal");
+    updateSelectStatuses();
+    validateInputs();
+    checkBackend();
+</script>
+</body>
+</html>

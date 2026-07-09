@@ -1,0 +1,12 @@
+{
+    "0": {
+        "model_path": "model\\cluster_models\\cluster_0.txt",
+        "train_rows": 39045,
+        "val_rows": 12823
+    },
+    "3": {
+        "model_path": "model\\cluster_models\\cluster_3.txt",
+        "train_rows": 14515,
+        "val_rows": 6179
+    }
+}

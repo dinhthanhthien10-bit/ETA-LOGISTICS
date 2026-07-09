@@ -1,0 +1,8 @@
+pandas
+numpy
+lightgbm
+flask
+flask-cors
+joblib
+requests
+matplotlib
